@@ -1,0 +1,1527 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>КОМПЬЮТЕРНЫЕ КЛУБЫ МСК — новая эра поддержки малого бизнеса</title>
+  <meta name="description" content="Футуристический одностраничный сайт о поддержке малого бизнеса и открытии компьютерных клубов в Москве." />
+  <style>
+    :root{
+      --accent:#8B5CF6;
+      --bg:#05060b;
+      --bg2:#070a14;
+      --glass: rgba(255,255,255,.06);
+      --glass2: rgba(255,255,255,.10);
+      --stroke: rgba(139,92,246,.75);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.66);
+      --shadow: 0 20px 80px rgba(0,0,0,.55);
+      --radius: 18px;
+      --radius2: 28px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 70% 20%, rgba(139,92,246,.25), transparent 55%),
+        radial-gradient(1000px 700px at 20% 65%, rgba(56,189,248,.18), transparent 60%),
+        radial-gradient(900px 600px at 55% 85%, rgba(16,185,129,.10), transparent 55%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      overflow-x:hidden;
+    }
+
+    /* Background canvases */
+    #bgCanvas, #textCanvas{
+      position:fixed;
+      inset:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+      z-index:0;
+    }
+    #textCanvas{z-index:2}
+    .veil{
+      position:fixed;
+      inset:-2px;
+      background:
+        radial-gradient(1200px 800px at var(--mx, 50%) var(--my, 50%), rgba(139,92,246,.15), transparent 45%),
+        radial-gradient(800px 600px at calc(var(--mx, 50%) + 18%) calc(var(--my, 50%) - 12%), rgba(59,130,246,.10), transparent 55%);
+      mix-blend-mode: screen;
+      opacity:.95;
+      pointer-events:none;
+      z-index:1;
+      filter: blur(0px);
+    }
+
+    /* Cursor glow */
+    .cursor-glow{
+      position:fixed;
+      width:420px;
+      height:420px;
+      border-radius:999px;
+      left:calc(var(--cx, 50px) - 210px);
+      top:calc(var(--cy, 50px) - 210px);
+      background: radial-gradient(circle, rgba(139,92,246,.20), rgba(139,92,246,.08) 35%, transparent 70%);
+      pointer-events:none;
+      z-index:3;
+      filter: blur(2px);
+    }
+
+    /* Top nav */
+    header{
+      position:sticky;
+      top:0;
+      z-index:10;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(5,6,11,.75), rgba(5,6,11,.35));
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .nav{
+      max-width:1200px;
+      margin:0 auto;
+      padding:14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      font-weight:700;
+      font-size:12px;
+      color:rgba(255,255,255,.88);
+    }
+    .dot{
+      width:10px;height:10px;border-radius:999px;
+      background:var(--accent);
+      box-shadow: 0 0 20px rgba(139,92,246,.9), 0 0 60px rgba(139,92,246,.35);
+    }
+    nav a{
+      color:rgba(255,255,255,.70);
+      text-decoration:none;
+      font-size:13px;
+      padding:10px 10px;
+      border-radius:999px;
+      transition: background .2s ease, color .2s ease, transform .2s ease;
+      display:inline-flex;align-items:center;gap:8px;
+    }
+    nav a:hover{
+      color:rgba(255,255,255,.92);
+      background: rgba(255,255,255,.06);
+      transform: translateY(-1px);
+    }
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:10px 12px;
+      background: rgba(139,92,246,.14);
+      border: 1px solid rgba(139,92,246,.28);
+      color: rgba(255,255,255,.92);
+      border-radius:999px;
+      font-size:13px;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.04) inset;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .2s ease, filter .2s ease;
+      white-space:nowrap;
+    }
+    .pill:hover{transform: translateY(-1px); filter: brightness(1.06);}
+
+    /* Hero */
+    .hero{
+      position:relative;
+      z-index:4;
+      min-height: calc(100vh - 64px);
+      display:grid;
+      place-items:center;
+      padding: 56px 18px 40px;
+    }
+    .hero-inner{
+      width:min(1200px, 100%);
+      display:grid;
+      gap:22px;
+      align-items:center;
+      justify-items:center;
+      text-align:center;
+      position:relative;
+    }
+
+    /* 3D scene with floating rectangles */
+    .scene{
+      position:absolute;
+      inset:-40px;
+      perspective: 1200px;
+      pointer-events:none;
+      z-index:0;
+    }
+    .shapes{
+      position:absolute;
+      inset:0;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform .08s linear;
+    }
+    .shape{
+      position:absolute;
+      width: clamp(120px, 16vw, 220px);
+      height: clamp(70px, 9vw, 140px);
+      border-radius: 14px;
+      background:
+        linear-gradient(135deg, rgba(139,92,246,.10), rgba(59,130,246,.06) 55%, rgba(16,185,129,.05));
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.05) inset,
+        0 20px 90px rgba(0,0,0,.55),
+        0 0 80px rgba(139,92,246,.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transform-style: preserve-3d;
+      opacity:.92;
+      overflow:hidden;
+      transition: transform .55s cubic-bezier(.2,.8,.2,1);
+      will-change: transform;
+    }
+    .shape::before{
+      content:"";
+      position:absolute;inset:-40%;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(139,92,246,.35), transparent 55%),
+        radial-gradient(circle at 70% 60%, rgba(56,189,248,.20), transparent 50%),
+        radial-gradient(circle at 60% 25%, rgba(16,185,129,.12), transparent 55%);
+      transform: rotate(25deg);
+      filter: blur(2px);
+      opacity:.9;
+    }
+    .shape::after{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        linear-gradient(90deg, transparent, rgba(255,255,255,.10), transparent);
+      transform: translateX(-120%);
+      animation: scan 5.5s linear infinite;
+      opacity:.35;
+    }
+    @keyframes scan{
+      0%{transform: translateX(-120%)}
+      100%{transform: translateX(120%)}
+    }
+
+    /* Main outline title */
+    .title-wrap{
+      position:relative;
+      padding: 28px 14px 8px;
+      z-index:2;
+    }
+    .kicker{
+      display:inline-flex;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      padding: 9px 14px;
+      border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.80);
+      font-size:13px;
+      letter-spacing:.02em;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.15) inset;
+    }
+    .kicker b{color:rgba(255,255,255,.94); font-weight:700}
+    .hero-title{
+      margin:18px 0 0;
+      line-height:.92;
+      font-weight:900;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      font-size: clamp(28px, 5.3vw, 78px);
+      color: transparent;
+      -webkit-text-stroke: 2px var(--stroke);
+      text-shadow:
+        0 0 22px rgba(139,92,246,.22),
+        0 0 60px rgba(139,92,246,.16);
+      filter: drop-shadow(0 18px 55px rgba(0,0,0,.55));
+      opacity: 0;
+      transform: translateY(8px) scale(.995);
+      will-change: transform, opacity;
+    }
+    .hero-title.ready{
+      opacity: 1;
+      animation: floaty 5.8s ease-in-out infinite;
+    }
+    @keyframes floaty{
+      0%,100%{transform: translateY(0px)}
+      50%{transform: translateY(-10px)}
+    }
+
+    .subtitle{
+      margin: 12px auto 0;
+      max-width: 980px;
+      color: rgba(255,255,255,.74);
+      font-size: clamp(14px, 1.6vw, 18px);
+      line-height:1.6;
+    }
+
+    .cta-row{
+      margin-top: 18px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      justify-content:center;
+      align-items:center;
+      z-index:2;
+      position:relative;
+    }
+    .btn{
+      border:0;
+      padding: 12px 14px;
+      border-radius: 14px;
+      color: rgba(255,255,255,.92);
+      background:
+        linear-gradient(135deg, rgba(139,92,246,.34), rgba(59,130,246,.18));
+      border:1px solid rgba(139,92,246,.38);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.05) inset,
+        0 12px 45px rgba(139,92,246,.22);
+      cursor:pointer;
+      transition: transform .2s ease, filter .2s ease;
+      font-weight:700;
+      letter-spacing:.01em;
+    }
+    .btn:hover{transform: translateY(-1px); filter: brightness(1.07);}
+    .btn.secondary{
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.2) inset;
+      color: rgba(255,255,255,.86);
+    }
+
+    /* System readout */
+    .readout{
+      margin-top: 16px;
+      width:min(1040px, 100%);
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:14px;
+      align-items:stretch;
+      position:relative;
+      z-index:2;
+    }
+    @media (max-width: 920px){ .readout{grid-template-columns: 1fr;} }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05));
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius2);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow:hidden;
+      position:relative;
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(800px 240px at 20% 0%, rgba(139,92,246,.22), transparent 60%),
+        radial-gradient(800px 240px at 90% 20%, rgba(56,189,248,.16), transparent 62%),
+        radial-gradient(800px 240px at 60% 100%, rgba(16,185,129,.10), transparent 60%);
+      opacity:.9;
+      pointer-events:none;
+      filter: blur(0px);
+    }
+    .card > *{position:relative; z-index:1}
+    .card-h{
+      padding: 16px 18px 0;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .card-h h3{
+      margin:0;
+      font-size: 14px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color: rgba(255,255,255,.84);
+    }
+    .badge{
+      font-size:12px;
+      color: rgba(255,255,255,.85);
+      padding: 7px 10px;
+      border-radius:999px;
+      background: rgba(139,92,246,.16);
+      border:1px solid rgba(139,92,246,.30);
+      white-space:nowrap;
+    }
+    .card-b{
+      padding: 12px 18px 16px;
+      color: rgba(255,255,255,.74);
+      line-height:1.65;
+      font-size:14px;
+    }
+
+    .metrics{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px 12px;
+      padding: 12px 18px 18px;
+    }
+    .metric{
+      padding: 12px 12px;
+      border-radius: 16px;
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.18) inset;
+    }
+    .metric .k{
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.10em;
+      color: rgba(255,255,255,.62);
+    }
+    .metric .v{
+      margin-top:6px;
+      font-weight:800;
+      letter-spacing:.02em;
+      color: rgba(255,255,255,.90);
+    }
+    .metric .v em{font-style:normal;color:rgba(139,92,246,.95); text-shadow: 0 0 20px rgba(139,92,246,.25);}
+
+    /* Main sections */
+    main{
+      position:relative;
+      z-index:4;
+      padding: 10px 18px 80px;
+    }
+    .wrap{max-width:1200px;margin:0 auto}
+    section{padding: 52px 0 0}
+    .section-head{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:14px;
+      margin-bottom: 16px;
+    }
+    .section-head h2{
+      margin:0;
+      font-size: 18px;
+      letter-spacing:.10em;
+      text-transform:uppercase;
+      color: rgba(255,255,255,.88);
+    }
+    .section-head p{
+      margin:0;
+      color: rgba(255,255,255,.62);
+      font-size: 13px;
+      line-height:1.6;
+      max-width: 740px;
+    }
+
+    .grid3{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .grid2{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 14px;
+    }
+    @media (max-width: 980px){ .grid3{grid-template-columns:1fr} .grid2{grid-template-columns:1fr} }
+
+    .tile{
+      border-radius: var(--radius2);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.035));
+      border: 1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      position:relative;
+      overflow:hidden;
+    }
+    .tile::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(700px 220px at 20% 0%, rgba(139,92,246,.18), transparent 60%),
+        radial-gradient(600px 220px at 100% 30%, rgba(56,189,248,.12), transparent 60%);
+      opacity:.9;
+      pointer-events:none;
+    }
+    .tile > *{position:relative; z-index:1}
+    .tile h3{margin:0 0 8px; font-size:16px; color:rgba(255,255,255,.92)}
+    .tile p{margin:0; color:rgba(255,255,255,.70); line-height:1.7; font-size:14px}
+    .tile ul{margin:10px 0 0; padding-left: 16px; color:rgba(255,255,255,.70); line-height:1.7; font-size:14px}
+    .tile li{margin:6px 0}
+    .chiprow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .chip{
+      font-size:12px;
+      padding:7px 10px;
+      border-radius:999px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.76);
+    }
+    .chip strong{color:rgba(139,92,246,.95); font-weight:800}
+
+    /* Timeline */
+    .timeline{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 980px){ .timeline{grid-template-columns:1fr} }
+
+    .event{
+      padding: 18px;
+      border-radius: var(--radius2);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.035));
+      border: 1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .event::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(650px 220px at 10% 10%, rgba(139,92,246,.18), transparent 60%),
+        radial-gradient(650px 220px at 90% 0%, rgba(56,189,248,.12), transparent 62%);
+      opacity:.9;
+      pointer-events:none;
+    }
+    .event > *{position:relative; z-index:1}
+    .event .top{
+      display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+      margin-bottom:8px;
+    }
+    .event h3{margin:0; font-size:16px}
+    .event .date{
+      font-size:12px;
+      padding:7px 10px;
+      border-radius:999px;
+      background: rgba(139,92,246,.14);
+      border: 1px solid rgba(139,92,246,.30);
+      color: rgba(255,255,255,.88);
+      white-space:nowrap;
+    }
+    .event p{margin:0; color:rgba(255,255,255,.70); line-height:1.7; font-size:14px}
+    .event .meta{margin-top:12px; display:flex; flex-wrap:wrap; gap:8px}
+
+    /* Posts */
+    .posts{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 980px){ .posts{grid-template-columns:1fr} }
+
+    .post{
+      border-radius: var(--radius2);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      overflow:hidden;
+      position:relative;
+      min-height: 160px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .post::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(640px 220px at 20% 0%, rgba(139,92,246,.16), transparent 60%),
+        radial-gradient(640px 220px at 90% 30%, rgba(56,189,248,.10), transparent 62%);
+      opacity:.9; pointer-events:none;
+    }
+    .post > *{position:relative; z-index:1}
+    .tag{
+      align-self:flex-start;
+      font-size:11px;
+      letter-spacing:.10em;
+      text-transform:uppercase;
+      padding: 6px 9px;
+      border-radius:999px;
+      background: rgba(0,0,0,.22);
+      border:1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.72);
+    }
+    .post h3{margin:0; font-size:16px; line-height:1.25}
+    .post p{margin:0; color:rgba(255,255,255,.70); line-height:1.7; font-size:14px}
+    .post .more{
+      margin-top:auto;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      color: rgba(255,255,255,.62);
+      font-size:13px;
+    }
+    .linklike{
+      border:0;
+      background:transparent;
+      color: rgba(139,92,246,.95);
+      font-weight:800;
+      cursor:pointer;
+      padding: 6px 8px;
+      border-radius: 10px;
+      transition: background .2s ease, transform .2s ease;
+    }
+    .linklike:hover{background: rgba(139,92,246,.12); transform: translateY(-1px);}
+
+    /* Subscribe */
+    .subscribe{
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 14px;
+      align-items:stretch;
+    }
+    @media (max-width: 980px){ .subscribe{grid-template-columns:1fr} }
+    .form{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin-top: 12px;
+    }
+    input[type="email"]{
+      flex: 1 1 280px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.24);
+      color: rgba(255,255,255,.90);
+      outline:none;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.20) inset;
+    }
+    input[type="email"]::placeholder{color:rgba(255,255,255,.45)}
+    .small{
+      margin-top:10px;
+      color: rgba(255,255,255,.55);
+      font-size:12px;
+      line-height:1.6;
+    }
+
+    /* Toast */
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(24px);
+      z-index:30;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(10,12,20,.72);
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 20px 80px rgba(0,0,0,.55);
+      color: rgba(255,255,255,.86);
+      font-size:13px;
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .25s ease, transform .25s ease;
+      max-width: min(720px, calc(100% - 24px));
+      text-align:center;
+    }
+    .toast.show{opacity:1; transform: translateX(-50%) translateY(0);}
+
+    /* Scroll progress */
+    .progress{
+      position:fixed;
+      top:0;
+      left:0;
+      height:2px;
+      width: calc(var(--sp, 0) * 1%);
+      background: linear-gradient(90deg, rgba(139,92,246,.95), rgba(56,189,248,.65));
+      z-index:20;
+      box-shadow: 0 0 20px rgba(139,92,246,.55);
+      opacity:.9;
+    }
+
+    /* Motion reduction */
+    @media (prefers-reduced-motion: reduce){
+      .shape::after{animation:none}
+      .hero-title.ready{animation:none}
+      .shapes{transition:none}
+      .toast{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="textCanvas"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Новая эра поддержки</span>
+      </div>
+      <nav aria-label="Навигация">
+        <a href="#approach">Подход</a>
+        <a href="#how">Как открыть</a>
+        <a href="#funding">Финансы</a>
+        <a href="#openings">Открытия</a>
+        <a href="#posts">Публикации</a>
+        <a href="#subscribe">Рассылка</a>
+      </nav>
+      <div class="pill" id="btnPulse" title="Нажми — включить режим глубины">
+        <span aria-hidden="true">⚡</span><span>DEPTH MODE</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="scene" aria-hidden="true">
+      <div class="shapes" id="shapes"></div>
+    </div>
+
+    <div class="hero-inner">
+      <div class="title-wrap">
+        <div class="kicker">
+          <span aria-hidden="true">⟡</span>
+          <span><b>Москва</b> · компьютерные клубы · поддержка малого бизнеса · технологии будущего</span>
+        </div>
+
+        <h1 class="hero-title" id="heroTitle">КОМПЬЮТЕРНЫЕ КЛУБЫ МСК</h1>
+
+        <p class="subtitle">
+          Тёмный стекломорфизм, глубина, 3D-пространство и смысл: как открыть клуб правильно, где взять средства, и как
+          использовать государственные и городские меры поддержки — без магии, но с новой инженерией подхода.
+        </p>
+
+        <div class="cta-row">
+          <button class="btn" onclick="document.querySelector('#how').scrollIntoView({behavior:'smooth'})">Запустить путь</button>
+          <button class="btn secondary" onclick="document.querySelector('#subscribe').scrollIntoView({behavior:'smooth'})">Подписка на сигналы</button>
+        </div>
+
+        <div class="readout" role="group" aria-label="Системные метрики будущего">
+          <div class="card">
+            <div class="card-h">
+              <h3>Система поддержки</h3>
+              <div class="badge">FutureOps / v2.7</div>
+            </div>
+            <div class="card-b">
+              Мы собираем <b>сигналы рынка</b>, <b>проверяем гипотезы</b> и превращаем открытие клуба в понятный маршрут:
+              локация → финмодель → закупка → запуск → комьюнити → рост.
+              <br><br>
+              Это и есть новая эра: когда бизнес делается не “на удаче”, а как инженерный проект с измеримыми шагами.
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h">
+              <h3>Глубина данных</h3>
+              <div class="badge">Realtime / Neon</div>
+            </div>
+            <div class="metrics" id="metrics"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <div class="wrap">
+
+      <section id="approach">
+        <div class="section-head">
+          <div>
+            <h2>Новый подход к поддержке</h2>
+            <p>Не “советы в воздух”, а конструкция: от идеи до запуска — через цифры, процессы, юридическую чистоту и сильный опыт гостя.</p>
+          </div>
+        </div>
+
+        <div class="grid3">
+          <div class="tile">
+            <h3>01 · Архитектура клуба</h3>
+            <p>Клуб будущего — это не “ряд компов”, а продуктовый опыт: зоны, сценарии, трафик, тишина/шум, сервис, турниры.</p>
+            <ul>
+              <li>Зонирование: стандарт / premium / bootcamp / консоли / stream.</li>
+              <li>Энергетика: свет + звук + воздух (вентиляция важнее “неона”).</li>
+              <li>Комьюнити: регулярные турниры, лиги, коллаборации.</li>
+            </ul>
+            <div class="chiprow">
+              <span class="chip"><strong>UX</strong> гостя</span>
+              <span class="chip">Лояльность</span>
+              <span class="chip">Сценарии</span>
+            </div>
+          </div>
+
+          <div class="tile">
+            <h3>02 · Финмодель без иллюзий</h3>
+            <p>До ремонта и закупки — сначала экономика: загрузка по часам, средний чек, аренда, фонд оплаты, амортизация.</p>
+            <ul>
+              <li>Точка безубыточности: по часам/местам и по cash-flow.</li>
+              <li>Слои дохода: время + VIP + еда/напитки + турниры + мерч.</li>
+              <li>Контроль: учёт, бронирование, доступы, автоматизация.</li>
+            </ul>
+            <div class="chiprow">
+              <span class="chip"><strong>ROI</strong></span>
+              <span class="chip">Cash-flow</span>
+              <span class="chip">Автоматизация</span>
+            </div>
+          </div>
+
+          <div class="tile">
+            <h3>03 · Гос/город поддержка</h3>
+            <p>Новая эра — это когда ты заранее строишь проект так, чтобы он проходил по программам поддержки (если подходит условиям).</p>
+            <ul>
+              <li>Субсидии/гранты: на оборудование, обучение, развитие (по программам).</li>
+              <li>Льготные кредиты/гарантии: для инвестиций и оборотки (по критериям).</li>
+              <li>Консультации: “Мой бизнес”, городские платформы, витрины мер.</li>
+            </ul>
+            <div class="chiprow">
+              <span class="chip">МСП</span>
+              <span class="chip"><strong>Гранты</strong></span>
+              <span class="chip">Льготное финансирование</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how">
+        <div class="section-head">
+          <div>
+            <h2>Как открыть клуб самому</h2>
+            <p>Маршрут запуска. Сохрани как чек-лист: шаги короткие — но важна последовательность.</p>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="tile">
+            <h3>Маршрут запуска (10 шагов)</h3>
+            <ul>
+              <li><b>Выбери формат</b>: 20–30 мест “районный”, или 40+ “арена”, или гибрид с premium зонами.</li>
+              <li><b>Поймай локацию</b>: метро/трафик, видимость, конкуренты, парковка, режим 24/7.</li>
+              <li><b>Собери финмодель</b>: аренда + ремонт + железо + ФОТ + маркетинг + резерв 3–4 месяца.</li>
+              <li><b>Юр-форма и договоры</b>: ИП/ООО, аренда, интернет, охрана, лицензии/требования по помещению.</li>
+              <li><b>Инженерия</b>: электрика (запас по мощности), вентиляция, шум, пожарка.</li>
+              <li><b>Закупка</b>: ПК, мониторы, периферия, стойкость к износу, гарантийная стратегия.</li>
+              <li><b>Софт и контроль</b>: учёт времени, бронирование, доступы, аналитика загрузки.</li>
+              <li><b>Команда</b>: админы, техподдержка, стандарт сервиса, безопасность.</li>
+              <li><b>Открытие</b>: сценарий запуска + турнир + партнёрства + промо-неделя.</li>
+              <li><b>Рост</b>: повторяемость — лиги/ивенты/комьюнити, улучшение зон, апгрейды.</li>
+            </ul>
+          </div>
+
+          <div class="tile">
+            <h3>Запусти свой путь к пониманию себя</h3>
+            <p>
+              Клуб — это не только бизнес. Это зеркало: дисциплина, вкус, ответственность, умение держать качество и команду.
+              Если ты строишь пространство для людей — ты неизбежно строишь и себя.
+            </p>
+            <div class="chiprow">
+              <span class="chip"><strong>Фокус</strong>: не скорость</span>
+              <span class="chip"><strong>Качество</strong>: привычка</span>
+              <span class="chip"><strong>Комьюнити</strong>: смысл</span>
+            </div>
+            <div class="cta-row" style="justify-content:flex-start;margin-top:14px">
+              <button class="btn" onclick="toast('Сохранено: маршрут запуска. Дальше — финансы и поддержка.')">Зафиксировать маршрут</button>
+              <button class="btn secondary" onclick="toast('Подсказка: начни с финмодели и проверки локации. Это экономит месяцы.')">Подсказка</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="funding">
+        <div class="section-head">
+          <div>
+            <h2>Где взять средства</h2>
+            <p>Собери “пирог” финансирования: редко кто открывается только на одном источнике.</p>
+          </div>
+        </div>
+
+        <div class="grid3">
+          <div class="tile">
+            <h3>Собственные + партнёр</h3>
+            <p>Самый быстрый путь, но требовательный к дисциплине.</p>
+            <ul>
+              <li>Резерв на 3–4 месяца работы.</li>
+              <li>Понятные доли и роли (кто управляет, кто инвестор).</li>
+              <li>Зафиксированные правила выхода из партнёрства.</li>
+            </ul>
+          </div>
+
+          <div class="tile">
+            <h3>Лизинг / рассрочки</h3>
+            <p>Техника — тяжёлая часть бюджета. Лизинг может разгрузить старт.</p>
+            <ul>
+              <li>Сравни итоговую стоимость и график платежей.</li>
+              <li>Проверь условия по страховке/ремонту.</li>
+              <li>Заложи апгрейд-цикл (железо стареет).</li>
+            </ul>
+          </div>
+
+          <div class="tile">
+            <h3>Господдержка и город</h3>
+            <p>Если проект подходит условиям программы — это может ускорить запуск или апгрейд.</p>
+            <ul>
+              <li>Гранты/субсидии: оборудование, обучение, развитие (по программам).</li>
+              <li>Льготные кредиты и гарантийные механизмы (по критериям).</li>
+              <li>Консультации и витрины мер поддержки: город/федерал.</li>
+            </ul>
+            <div class="chiprow">
+              <span class="chip">Подготовь пакет документов</span>
+              <span class="chip"><strong>Докажи</strong> экономику</span>
+              <span class="chip">Соблюдай сроки</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="openings">
+        <div class="section-head">
+          <div>
+            <h2>О последних успешных открытиях в Москве</h2>
+            <p>Примеры из открытых источников (проверяй актуальность перед публикацией на прод).</p>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <div class="event">
+            <div class="top">
+              <h3>Т-Арена (Москва)</h3>
+              <div class="date">14 февраля · 12:00</div>
+            </div>
+            <p>
+              Анонс официального открытия с указанием адреса и формата: две общие зоны, буткемпы, консоли, стримерская, бар.
+              Идея: “клуб как площадка событий” — турниры, гости, сцена.
+            </p>
+            <div class="meta">
+              <span class="chip"><strong>280 м²</strong></span>
+              <span class="chip">51 ПК + консоли</span>
+              <span class="chip">Турниры/ивенты</span>
+            </div>
+          </div>
+
+          <div class="event">
+            <div class="top">
+              <h3>CyberX · ТЦ Ереван Плаза</h3>
+              <div class="date">8 декабря · открытие</div>
+            </div>
+            <p>
+              Официальное открытие собственного клуба в Москве: большой парк ПК, отдельные комнаты и упор на “погружение” (вплоть до 3D-тура).
+            </p>
+            <div class="meta">
+              <span class="chip"><strong>52 ПК</strong></span>
+              <span class="chip">VIP / Squad / TV-room</span>
+              <span class="chip">3D-тур</span>
+            </div>
+          </div>
+
+          <div class="event">
+            <div class="top">
+              <h3>COLIZEUM · Москва Бескудниковский бульвар</h3>
+              <div class="date">07.06.2025</div>
+            </div>
+            <p>
+              Открытие точки сети: ставка на “современное железо + формат арены”, с понятной структурой продукта.
+            </p>
+            <div class="meta">
+              <span class="chip">Сеть</span>
+              <span class="chip"><strong>Дата открытия</strong></span>
+              <span class="chip">Arena-подход</span>
+            </div>
+          </div>
+
+          <div class="event">
+            <div class="top">
+              <h3>COLIZEUM · Москва Берзарина</h3>
+              <div class="date">22.11.2025</div>
+            </div>
+            <p>
+              Ещё одно открытие в Москве по данным страницы клуба: “киберспортивный клуб с топовым железом”.
+            </p>
+            <div class="meta">
+              <span class="chip">Сеть</span>
+              <span class="chip"><strong>22.11.2025</strong></span>
+              <span class="chip">Premium-сегмент</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="posts">
+        <div class="section-head">
+          <div>
+            <h2>Последние публикации</h2>
+            <p>Шесть “сигналов” — коротко и по делу. Нажми «читать» для демо-тоста (можешь заменить на реальные ссылки).</p>
+          </div>
+        </div>
+
+        <div class="posts">
+          <article class="post">
+            <div class="tag">стратегия</div>
+            <h3>Формат клуба будущего: зоны, сценарии, трафик</h3>
+            <p>Почему зонирование решает выручку сильнее, чем «ещё 2 ПК».</p>
+            <div class="more">
+              <span>Signal · 01</span>
+              <button class="linklike" onclick="toast('Signal 01: зонирование + сценарии = предсказуемая загрузка.')">Читать</button>
+            </div>
+          </article>
+
+          <article class="post">
+            <div class="tag">финансы</div>
+            <h3>Финмодель: час/место, амортизация, точка нуля</h3>
+            <p>Как считать окупаемость без самообмана и “в среднем всё будет”.</p>
+            <div class="more">
+              <span>Signal · 02</span>
+              <button class="linklike" onclick="toast('Signal 02: сначала точка безубыточности, потом ремонт и закупка.')">Читать</button>
+            </div>
+          </article>
+
+          <article class="post">
+            <div class="tag">маркетинг</div>
+            <h3>Открытие как событие: турнир, партнёры, комьюнити</h3>
+            <p>Запуск — это не дата, а волна. Её можно спроектировать.</p>
+            <div class="more">
+              <span>Signal · 03</span>
+              <button class="linklike" onclick="toast('Signal 03: событие создаёт память, память создаёт возвращаемость.')">Читать</button>
+            </div>
+          </article>
+
+          <article class="post">
+            <div class="tag">операции</div>
+            <h3>Автоматизация рутины: доступы, брони, аналитика</h3>
+            <p>Меньше хаоса — больше контроля качества и маржи.</p>
+            <div class="more">
+              <span>Signal · 04</span>
+              <button class="linklike" onclick="toast('Signal 04: автоматизация = меньше ошибок + прозрачная загрузка.')">Читать</button>
+            </div>
+          </article>
+
+          <article class="post">
+            <div class="tag">господдержка</div>
+            <h3>Как готовить проект под меры поддержки</h3>
+            <p>Документы, критерии, сроки — и почему финмодель должна быть чистой.</p>
+            <div class="more">
+              <span>Signal · 05</span>
+              <button class="linklike" onclick="toast('Signal 05: проект должен быть “доказуемым”: цифры, смета, план.')">Читать</button>
+            </div>
+          </article>
+
+          <article class="post">
+            <div class="tag">качество</div>
+            <h3>Сервис и атмосфера: почему “тише и чище” продаёт</h3>
+            <p>Люди возвращаются туда, где о них подумали заранее.</p>
+            <div class="more">
+              <span>Signal · 06</span>
+              <button class="linklike" onclick="toast('Signal 06: качество — это система, а не настроение админа.')">Читать</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="subscribe">
+        <div class="section-head">
+          <div>
+            <h2>Подписка на рассылку</h2>
+            <p>Раз в неделю: новые меры поддержки, сигналы рынка, чек-листы запуска и “анти-ошибки” из практики.</p>
+          </div>
+        </div>
+
+        <div class="subscribe">
+          <div class="tile">
+            <h3>Включить канал сигналов</h3>
+            <p>Без спама. Только то, что помогает открыть, удержать качество и масштабировать клуб.</p>
+            <form class="form" onsubmit="subscribe(event)">
+              <input id="email" type="email" placeholder="ваша почта (например, you@domain.ru)" autocomplete="email" required />
+              <button class="btn" type="submit">Подписаться</button>
+            </form>
+            <div class="small">
+              Нажимая «Подписаться», ты запускаешь свой путь: учиться, считать, строить систему. Будущее — это привычки.
+            </div>
+          </div>
+
+          <div class="tile">
+            <h3>Микро-практика на 60 секунд</h3>
+            <p>
+              1) Назови свою цель на 12 месяцев. <br/>
+              2) Назови один страх. <br/>
+              3) Назови один шаг на завтра. <br/><br/>
+              <b>Запусти свой путь к пониманию себя</b> — и бизнес перестанет быть хаосом.
+            </p>
+            <div class="cta-row" style="justify-content:flex-start;margin-top:14px">
+              <button class="btn secondary" onclick="toast('Практика: цель → страх → шаг. Завтра — действие.')">Сделать сейчас</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* -------------------------
+      Utility: toast
+    --------------------------*/
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function toast(msg){
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=> toastEl.classList.remove('show'), 2400);
+    }
+
+    /* -------------------------
+      Metrics (futuristic depth)
+    --------------------------*/
+    const metricsData = [
+      ["Neon-latency", "12ms"],
+      ["Load-forecast", "±4.6%"],
+      ["Cash-flow", "stable"],
+      ["Upgrade-cycle", "180d"],
+      ["Community-heat", "0.87"],
+      ["Service-SLA", "99.2%"],
+      ["Risk-buffer", "3.5mo"],
+      ["Grant-readiness", "0.64"],
+    ];
+    const metricsEl = document.getElementById('metrics');
+    metricsData.forEach(([k,v])=>{
+      const div = document.createElement('div');
+      div.className = 'metric';
+      div.innerHTML = `<div class="k">${k}</div><div class="v">${String(v).includes('0.') ? `<em>${v}</em>` : v}</div>`;
+      metricsEl.appendChild(div);
+    });
+
+    /* -------------------------
+      Mouse parallax + glow vars
+    --------------------------*/
+    const rootStyle = document.documentElement.style;
+    let mx = 0.5, my = 0.5;
+
+    window.addEventListener('mousemove', (e)=>{
+      mx = e.clientX / window.innerWidth;
+      my = e.clientY / window.innerHeight;
+
+      rootStyle.setProperty('--mx', (mx*100).toFixed(2) + '%');
+      rootStyle.setProperty('--my', (my*100).toFixed(2) + '%');
+      rootStyle.setProperty('--cx', e.clientX + 'px');
+      rootStyle.setProperty('--cy', e.clientY + 'px');
+
+      const rx = (0.5 - my) * 10; // degrees
+      const ry = (mx - 0.5) * 14;
+      rootStyle.setProperty('--rx', rx.toFixed(2) + 'deg');
+      rootStyle.setProperty('--ry', ry.toFixed(2) + 'deg');
+
+      // also push small parallax to background canvas
+      parallaxTarget.x = (mx - 0.5) * 40;
+      parallaxTarget.y = (my - 0.5) * 40;
+    }, {passive:true});
+
+    /* -------------------------
+      Scroll progress + shape flip
+    --------------------------*/
+    let flip = 0;
+    let flipVel = 0;
+    window.addEventListener('wheel', (e)=>{
+      const dir = Math.sign(e.deltaY) || 1;
+      flipVel += dir * 0.9;
+    }, {passive:true});
+
+    window.addEventListener('scroll', ()=>{
+      const h = document.documentElement;
+      const max = (h.scrollHeight - h.clientHeight) || 1;
+      const sp = (h.scrollTop / max) * 100;
+      rootStyle.setProperty('--sp', sp.toFixed(3));
+    }, {passive:true});
+
+    /* -------------------------
+      3D Shapes: rectangles that rotate on mouse move
+      and flip on scroll wheel
+    --------------------------*/
+    const shapesWrap = document.getElementById('shapes');
+    const shapes = [];
+    const SHAPE_COUNT = 16;
+
+    function rand(min,max){ return min + Math.random()*(max-min); }
+
+    function createShapes(){
+      shapesWrap.innerHTML = "";
+      shapes.length = 0;
+
+      for(let i=0;i<SHAPE_COUNT;i++){
+        const d = document.createElement('div');
+        d.className = 'shape';
+        const x = rand(6, 94);  // %
+        const y = rand(6, 88);  // %
+        const z = rand(-240, 260); // px
+        const rotX = rand(-24, 24);
+        const rotY = rand(-35, 35);
+        const rotZ = rand(-14, 14);
+        const s = rand(0.72, 1.22);
+
+        d.style.left = x + '%';
+        d.style.top  = y + '%';
+
+        const state = {
+          el: d,
+          x, y, z,
+          base: {rotX, rotY, rotZ, s},
+          wobble: rand(0, Math.PI*2),
+          wobbleSpeed: rand(0.004, 0.012),
+          drift: rand(0.15, 0.45),
+          tint: rand(0.75, 1.15)
+        };
+
+        // vary size
+        d.style.width  = `clamp(120px, ${rand(14, 22).toFixed(1)}vw, 260px)`;
+        d.style.height = `clamp(70px,  ${rand(8,  12).toFixed(1)}vw, 170px)`;
+
+        // subtle accent
+        d.style.boxShadow = `
+          0 0 0 1px rgba(255,255,255,.05) inset,
+          0 20px 90px rgba(0,0,0,.55),
+          0 0 80px rgba(139,92,246,${(0.12*state.tint).toFixed(3)})
+        `;
+
+        shapesWrap.appendChild(d);
+        shapes.push(state);
+      }
+    }
+
+    /* -------------------------
+      Background canvas (stars + grid + parallax)
+    --------------------------*/
+    const bg = document.getElementById('bgCanvas');
+    const bgCtx = bg.getContext('2d', {alpha:true});
+
+    let W=0,H=0, DPR=1;
+    const stars = [];
+    const STAR_COUNT = 140;
+
+    const parallax = {x:0,y:0};
+    const parallaxTarget = {x:0,y:0};
+
+    function resize(){
+      DPR = Math.min(2, window.devicePixelRatio || 1);
+      W = Math.floor(window.innerWidth * DPR);
+      H = Math.floor(window.innerHeight * DPR);
+      bg.width = W; bg.height = H;
+      const tc = document.getElementById('textCanvas');
+      tc.width = W; tc.height = H;
+      initStars();
+    }
+    window.addEventListener('resize', resize);
+
+    function initStars(){
+      stars.length = 0;
+      for(let i=0;i<STAR_COUNT;i++){
+        stars.push({
+          x: Math.random()*W,
+          y: Math.random()*H,
+          z: rand(0.2, 1.0),
+          r: rand(0.6, 2.2) * DPR,
+          tw: rand(0.004, 0.018),
+          ph: rand(0, Math.PI*2)
+        });
+      }
+    }
+
+    function drawGrid(){
+      const step = 64 * DPR;
+      bgCtx.save();
+      bgCtx.globalAlpha = 0.10;
+      bgCtx.lineWidth = 1 * DPR;
+
+      // grid with parallax
+      const ox = parallax.x * DPR;
+      const oy = parallax.y * DPR;
+
+      for(let x = (-step + (ox % step)); x < W + step; x += step){
+        bgCtx.strokeStyle = 'rgba(139,92,246,0.35)';
+        bgCtx.beginPath();
+        bgCtx.moveTo(x, 0);
+        bgCtx.lineTo(x, H);
+        bgCtx.stroke();
+      }
+      for(let y = (-step + (oy % step)); y < H + step; y += step){
+        bgCtx.strokeStyle = 'rgba(56,189,248,0.25)';
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, y);
+        bgCtx.lineTo(W, y);
+        bgCtx.stroke();
+      }
+      bgCtx.restore();
+    }
+
+    function drawStars(t){
+      bgCtx.save();
+      for(const s of stars){
+        const tw = 0.55 + 0.45*Math.sin(t*s.tw + s.ph);
+        const px = s.x + parallax.x * DPR * s.z;
+        const py = s.y + parallax.y * DPR * s.z;
+
+        bgCtx.globalAlpha = 0.12 + 0.32*(tw*s.z);
+        bgCtx.beginPath();
+        bgCtx.fillStyle = 'rgba(255,255,255,1)';
+        bgCtx.arc(px, py, s.r * (0.85 + s.z*0.35), 0, Math.PI*2);
+        bgCtx.fill();
+
+        // accent glow on some stars
+        if(s.z > 0.75){
+          bgCtx.globalAlpha = 0.10;
+          bgCtx.fillStyle = 'rgba(139,92,246,1)';
+          bgCtx.beginPath();
+          bgCtx.arc(px, py, s.r*3.2, 0, Math.PI*2);
+          bgCtx.fill();
+        }
+      }
+      bgCtx.restore();
+    }
+
+    /* -------------------------
+      Text shards (particles assembling into title)
+    --------------------------*/
+    const titleEl = document.getElementById('heroTitle');
+    const tc = document.getElementById('textCanvas');
+    const tctx = tc.getContext('2d', {alpha:true});
+    let particles = [];
+    let assembling = true;
+    let assembleStart = 0;
+
+    function buildTextParticles(){
+      particles = [];
+      assembling = true;
+      assembleStart = performance.now();
+
+      const text = "КОМПЬЮТЕРНЫЕ КЛУБЫ МСК";
+      const fontSize = Math.floor(Math.min(W, H) * 0.085); // scales with viewport
+      const font = `900 ${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+
+      // draw to offscreen
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const o = off.getContext('2d', {alpha:true});
+      o.clearRect(0,0,W,H);
+
+      o.font = font;
+      o.textAlign = 'center';
+      o.textBaseline = 'middle';
+
+      // glow fill for sampling points (invisible later)
+      o.fillStyle = 'rgba(255,255,255,1)';
+      o.fillText(text, W/2, H/2 - 10*DPR);
+
+      const img = o.getImageData(0,0,W,H).data;
+      const step = Math.max(4, Math.floor(fontSize * 0.10)) * DPR; // spacing between sample points
+      for(let y=0; y<H; y+=step){
+        for(let x=0; x<W; x+=step){
+          const idx = (y*W + x) * 4;
+          const a = img[idx+3];
+          if(a > 80){
+            // create a shard for this pixel
+            const angle = rand(0, Math.PI*2);
+            const dist = rand(Math.min(W,H)*0.25, Math.min(W,H)*0.55);
+            const sx = W/2 + Math.cos(angle)*dist + rand(-80,80)*DPR;
+            const sy = H/2 + Math.sin(angle)*dist + rand(-80,80)*DPR;
+
+            particles.push({
+              x: sx, y: sy,
+              tx: x + rand(-1.5, 1.5)*DPR,
+              ty: y + rand(-1.5, 1.5)*DPR,
+              vx: 0, vy: 0,
+              size: rand(1.0, 2.8) * DPR,
+              rot: rand(0, Math.PI*2),
+              spin: rand(-0.06, 0.06),
+              hue: rand(250, 290),
+              life: 1
+            });
+          }
+        }
+      }
+
+      // fade-in title after assemble
+      titleEl.classList.remove('ready');
+      titleEl.style.opacity = 0;
+    }
+
+    function drawTextParticles(now){
+      if(!assembling) return;
+
+      const t = (now - assembleStart) / 1000;
+      const ease = (x)=> 1 - Math.pow(1-x, 3);
+
+      // assembly progress (0..1)
+      const p = Math.min(1, t / 1.55);
+      const k = ease(p);
+
+      tctx.clearRect(0,0,W,H);
+
+      // glow behind center
+      tctx.save();
+      tctx.globalAlpha = 0.22*(1-k);
+      tctx.fillStyle = 'rgba(139,92,246,1)';
+      tctx.beginPath();
+      tctx.arc(W/2, H/2, Math.min(W,H)*0.18, 0, Math.PI*2);
+      tctx.fill();
+      tctx.restore();
+
+      let settle = 0;
+      for(const s of particles){
+        // spring towards target
+        const dx = s.tx - s.x;
+        const dy = s.ty - s.y;
+        s.vx += dx * (0.040 + 0.055*k);
+        s.vy += dy * (0.040 + 0.055*k);
+        s.vx *= 0.82;
+        s.vy *= 0.82;
+        s.x += s.vx;
+        s.y += s.vy;
+        s.rot += s.spin;
+
+        const d = Math.hypot(dx,dy);
+        if(d < 2.2*DPR) settle++;
+
+        // draw shard: tiny rotated rectangle
+        tctx.save();
+        tctx.translate(s.x, s.y);
+        tctx.rotate(s.rot);
+        const alpha = 0.10 + 0.55*(1 - p) + 0.25*(p);
+        tctx.globalAlpha = Math.max(0, alpha) * 0.92;
+
+        // purple/cyan blend
+        const c = (Math.sin((s.x+s.y)*0.001) * 0.5 + 0.5);
+        tctx.fillStyle = `rgba(139,92,246,${0.35 + 0.35*c})`;
+        tctx.fillRect(-s.size*1.1, -s.size*0.55, s.size*2.2, s.size*1.1);
+
+        tctx.globalAlpha *= 0.55;
+        tctx.fillStyle = `rgba(56,189,248,0.55)`;
+        tctx.fillRect(-s.size*0.7, -s.size*0.35, s.size*1.4, s.size*0.7);
+
+        tctx.restore();
+      }
+
+      // when most shards settled, finish
+      if(p >= 1 && settle > particles.length*0.93){
+        assembling = false;
+        // fade canvas out
+        const fadeStart = performance.now();
+        const fade = ()=>{
+          const tt = (performance.now() - fadeStart)/450;
+          tctx.clearRect(0,0,W,H);
+          if(tt < 1){
+            requestAnimationFrame(fade);
+          }
+        };
+        requestAnimationFrame(fade);
+
+        titleEl.classList.add('ready');
+        titleEl.style.opacity = 1;
+      }
+    }
+
+    /* -------------------------
+      Animation loop
+    --------------------------*/
+    let depthMode = false;
+    const btnPulse = document.getElementById('btnPulse');
+
+    btnPulse.addEventListener('click', ()=>{
+      depthMode = !depthMode;
+      toast(depthMode ? "DEPTH MODE: усилено. Двигай мышь и скроль — почувствуешь пространство." : "DEPTH MODE: стандарт.");
+    });
+
+    function tick(now){
+      // smooth parallax
+      parallax.x += (parallaxTarget.x - parallax.x) * 0.08;
+      parallax.y += (parallaxTarget.y - parallax.y) * 0.08;
+
+      // background
+      bgCtx.clearRect(0,0,W,H);
+      drawGrid();
+      drawStars(now * 0.001);
+
+      // shapes: wobble + scroll flip
+      flipVel *= 0.86;
+      flip += flipVel;
+
+      for(const s of shapes){
+        s.wobble += s.wobbleSpeed * (depthMode ? 1.35 : 1.0);
+        const wob = Math.sin(s.wobble) * (depthMode ? 16 : 10);
+
+        const mxLocal = (mx - 0.5) * (depthMode ? 48 : 28);
+        const myLocal = (my - 0.5) * (depthMode ? 38 : 22);
+
+        const rx = s.base.rotX + wob * 0.4 + myLocal * 0.18;
+        const ry = s.base.rotY + wob * 0.55 + mxLocal * 0.22;
+        const rz = s.base.rotZ + wob * 0.25;
+
+        const fx = (flip * 16) + (s.base.rotX * 0.2);
+        const fy = (flip * 22) + (s.base.rotY * 0.2);
+
+        const tz = s.z + Math.sin(s.wobble*0.7) * (depthMode ? 80 : 50);
+        const scale = s.base.s + Math.sin(s.wobble*0.9) * 0.03;
+
+        s.el.style.transform =
+          `translate3d(${mxLocal*s.drift}px, ${myLocal*s.drift}px, ${tz}px)
+           rotateX(${rx + fx}deg) rotateY(${ry + fy}deg) rotateZ(${rz}deg)
+           scale(${scale})`;
+      }
+
+      // text shards
+      drawTextParticles(now);
+
+      requestAnimationFrame(tick);
+    }
+
+    /* -------------------------
+      Subscribe demo
+    --------------------------*/
+    function subscribe(e){
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      if(!email || !email.includes('@')){
+        toast('Проверь email — и включай сигналы.');
+        return;
+      }
+      document.getElementById('email').value = '';
+      toast('Подписка активна (демо). В проде подключи свой backend/сервис рассылок.');
+    }
+
+    /* -------------------------
+      Init
+    --------------------------*/
+    function init(){
+      resize();
+      createShapes();
+      buildTextParticles();
+
+      // rebuild particles on resize end
+      let rTimer = null;
+      window.addEventListener('resize', ()=>{
+        clearTimeout(rTimer);
+        rTimer = setTimeout(()=>{
+          createShapes();
+          buildTextParticles();
+        }, 160);
+      });
+
+      // start
+      requestAnimationFrame(tick);
+
+      // first toast hint
+      setTimeout(()=> toast('Двигай мышь и крути колесо — абстракции вращаются и переворачиваются.'), 650);
+    }
+    init();
+  </script>
+</body>
+</html>
